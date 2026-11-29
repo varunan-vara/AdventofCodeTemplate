@@ -1,9 +1,11 @@
 // Unit tests for AoCUtilsLib. No framework: CHECK records a failure, main exits non-zero if any
 #include <AoCUtils/AoCUtils.h>
+#include <AoCUtils/Draw.h>
 
 #include <filesystem>
 #include <iostream>
 #include <random>
+#include <set>
 #include <sstream>
 
 namespace fs = std::filesystem;
@@ -217,7 +219,58 @@ static void testSolutionRun() {
     }
 }
 
+// Number of times needle appears in text
+static int count(const std::string &text, const std::string &needle) {
+    int found = 0;
+    for (size_t at = text.find(needle); at != std::string::npos; at = text.find(needle, at + 1)) found++;
+    return found;
+}
+
+static void testDrawMap() {
+    // Ragged: 3 wide, 2 tall, 5 cells
+    AoCUtils::draw::Map map({{'#', '.', 'S'}, {'.', '<'}}, 10);
+
+    std::string plain = map.svg();
+    CHECK(count(plain, "width=\"30\" height=\"20\"") == 1);
+    CHECK(count(plain, "<rect") == 5);
+    CHECK(count(plain, "fill=\"#333333\"") == 1 && count(plain, "fill=\"#eeeeee\"") == 2);
+    // 'S' and '<' have no color, so they get different palette colors
+    CHECK(count(plain, "fill=\"#4e79a7\"") == 1 && count(plain, "fill=\"#f28e2b\"") == 1);
+    CHECK(count(plain, "<text") == 0);
+
+    map.color('#', "black");
+    map.highlight(std::set<AoCUtils::draw::Point>{{1, 0}, {0, 1}}, "gold");
+    map.path({{0, 0}, {2, 0}, {2, 1}}, "red");
+    map.mark({1, 1}, "blue");
+    map.labels();
+
+    std::string full = map.svg();
+    CHECK(count(full, "fill=\"black\"") == 1);
+    CHECK(count(full, "fill=\"gold\" fill-opacity") == 2);
+    // Cell centers
+    CHECK(count(full, "points=\"5,5 25,5 25,15 \"") == 1);
+    CHECK(count(full, "<circle cx=\"15\" cy=\"15\"") == 1);
+    CHECK(count(full, "<text") == 5 && count(full, "&lt;</text>") == 1);
+
+    CHECK_THROWS(map.mark({3, 0}, "red"));
+    CHECK_THROWS(map.mark({0, -1}, "red"));
+    CHECK_THROWS(map.path({{0, 0}, {0, 2}}, "red"));
+    CHECK_THROWS(map.highlight(std::vector<AoCUtils::draw::Point>{{-1, 0}}, "red"));
+    CHECK_THROWS(AoCUtils::draw::Map({{'.'}}, 0));
+    // A rejected overlay leaves the drawing unchanged
+    CHECK(map.svg() == full);
+
+    Fixture fx;
+    std::string path = (fx.root / "map.svg").string();
+    map.save(path);
+    std::stringstream saved;
+    saved << std::ifstream(path).rdbuf();
+    CHECK(saved.str() == full);
+    CHECK_THROWS(map.save((fx.root / "missing" / "map.svg").string()));
+}
+
 int main() {
+    testDrawMap();
     testInputFile();
     testDelimited();
     testGetChallenge();

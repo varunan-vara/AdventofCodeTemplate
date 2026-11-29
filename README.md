@@ -88,6 +88,27 @@ the parts only solve. It runs once before the parts, and is benchmarked on its o
 | `TEMPLATE <dir>` | the library's `Challenge_Template/` | Folder copied into new challenges, relative to your `CMakeLists.txt`. |
 | `AUTO_SCAFFOLD ON\|OFF` | `ON` | Generate the files of any folder in `<dir>` that has no `<name>.cpp`. When `OFF`, such folders are skipped with a warning. |
 
+### Drawing maps
+
+`<AoCUtils/Draw.h>` draws a character grid as an SVG file, which opens in any browser. It has no
+dependencies. Positions are `{x, y}` with row 0 at the top.
+
+```cpp
+#include <AoCUtils/Draw.h>
+
+if (visualize) {
+    AoCUtils::draw::Map map(challenge.input.get2DArray()); // optional 2nd argument: cell size in pixels
+    map.color('#', "#222222");       // other characters get a default color
+    map.highlight(visited, "gold");  // any container of {x, y}, ex. std::set<AoCUtils::draw::Point>
+    map.path(route, "red");          // std::vector<AoCUtils::draw::Point>
+    map.mark({3, 4}, "blue");
+    map.labels();                    // print each character in its cell
+    map.save(challenge.dir + "/map.svg");
+}
+```
+
+Points outside the map throw `std::out_of_range`.
+
 ### Matplot++
 
 Optional. If a challenge includes `<matplot/...>` or `<AoCUtils/Plot.h>`, Matplot++ is fetched and
@@ -101,7 +122,10 @@ Each takes optional `Options`, and shows the plot unless `saveTo` is set:
 #include <AoCUtils/Plot.h>
 
 namespace plot = AoCUtils::plot;
-plot::grid(challenge.input.get2DArray(), {.title = "Map", .saveTo = "map.png"});
+plot::Options options;
+options.title = "Map";
+options.saveTo = "map.png";
+plot::grid(challenge.input.get2DArray(), options);
 ```
 
 For anything else, use `matplot::` directly. With gnuplot 6, Matplot++ prints harmless
