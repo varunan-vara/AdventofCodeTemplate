@@ -7,6 +7,12 @@
 
 namespace AoCUtils
 {
+    // A run time with 2 significant figures, ex. "0.012 ms", or "<0.01 ms" below 0.005 ms
+    //
+    // Parameters:
+    //  - ms: time in milliseconds
+    std::string formatMs(double ms);
+
     // Base class for a day's solution. Override part1 and part2, then call run.
     // Initialize by passing a Challenge object
     class Solution {

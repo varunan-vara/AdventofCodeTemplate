@@ -226,6 +226,16 @@ static int count(const std::string &text, const std::string &needle) {
     return found;
 }
 
+static void testFormatMs() {
+    CHECK(AoCUtils::formatMs(0.0) == "<0.01 ms");
+    CHECK(AoCUtils::formatMs(0.0049) == "<0.01 ms");
+    CHECK(AoCUtils::formatMs(0.005) == "0.0050 ms");
+    CHECK(AoCUtils::formatMs(0.012345) == "0.012 ms");
+    CHECK(AoCUtils::formatMs(1.0) == "1.0 ms");
+    CHECK(AoCUtils::formatMs(9.96) == "10 ms");
+    CHECK(AoCUtils::formatMs(1234.5) == "1200 ms");
+}
+
 static void testDrawMap() {
     // Ragged: 3 wide, 2 tall, 5 cells
     AoCUtils::draw::Map map({{'#', '.', 'S'}, {'.', '<'}}, 10);
@@ -270,6 +280,7 @@ static void testDrawMap() {
 }
 
 int main() {
+    testFormatMs();
     testDrawMap();
     testInputFile();
     testDelimited();

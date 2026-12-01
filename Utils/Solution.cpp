@@ -2,17 +2,34 @@
 
 #include <benchmark/benchmark.h>
 #include <chrono>
+#include <cmath>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <vector>
+#include <algorithm>
 
 namespace AoCUtils {
+    std::string formatMs(double ms) {
+        if (ms < 0.005) return "<0.01 ms";
+
+        // Round first, so 9.96 prints as "10" and 1234 as "1200" (not "1.2e+03")
+        double step = std::pow(10.0, std::floor(std::log10(ms)) - 1);
+        double rounded = std::round(ms / step) * step;
+        int decimals = std::max(0, 1 - static_cast<int>(std::floor(std::log10(rounded))));
+
+        std::ostringstream out;
+        out << std::fixed << std::setprecision(decimals) << rounded << " ms";
+        return out.str();
+    }
+
     int Solution::run() {
         if (challenge.bench) return bench();
 
         auto parseStart = std::chrono::steady_clock::now();
         parse();
         auto parseElapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - parseStart);
-        std::cout << challenge.name << " parse: (" << parseElapsed.count() << " ms)" << std::endl;
+        std::cout << challenge.name << " parse: (" << formatMs(parseElapsed.count()) << ")" << std::endl;
 
         for (int part = 1; part <= 2; part++) {
             if (!challenge.runPart(part)) continue;
@@ -24,7 +41,7 @@ namespace AoCUtils {
             auto elapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start);
 
             std::cout << challenge.name << " part " << part << ": " << answer
-                      << " (" << elapsed.count() << " ms)" << std::endl;
+                      << " (" << formatMs(elapsed.count()) << ")" << std::endl;
         }
 
         return 0;
